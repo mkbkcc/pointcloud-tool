@@ -1,0 +1,40 @@
+#pragma once
+
+#include <pct/register.h>
+
+#include <cstddef>
+#include <vector>
+
+namespace pct {
+
+struct IcpOptions {
+	int maxIterations = 30;
+	double tolerance = 1e-6;
+	double maxCorrespondenceDistance = 0.0;  // 0 = 不设上限
+
+	double trimRatio = 0.0;       // 固定保留比例，(0,1) 生效
+	int trimMinPairs = 50;        // 对应点少于此数就不 trim
+	double trimMedianK = 0.0;     // 保留距离 <= k * 中位数 的对应点
+	int trimWarmup = 0;           // 前 N 轮不 trim，第一段只跑点到点
+	bool pointToPlane = false;    // 点到面误差（需要 dst 法线）
+	int normalK = 20;             // 估算 dst 法线的邻域大小
+};
+
+struct IcpResult {
+	RigidTransform T;             // src -> dst 的总变换，已包含初值
+	double rmse = 0.0;            // 最后一轮的对应距离均方根
+	std::size_t pairs = 0;        // 最后一轮真正参与 Kabsch 的对应点数（trim 之后）
+	int iterations = 0;           // 实际迭代轮数
+	bool converged = false;       // true = 因 ΔRMSE 达标退出；false 也可能是撞上限
+	std::vector<double> history;  // 每轮 RMSE，用来验「单调不上升」
+};
+
+// 迭代最近点配准。要求 dst 至少 3 个点，否则返回 init 原样（converged = false）。
+IcpResult icp(const PointSet& src, const PointSet& dst, const RigidTransform& init,
+              const IcpOptions& opt = IcpOptions{});
+
+RigidTransform compose(const RigidTransform& a, const RigidTransform& b);
+
+double squaredDist(const PointD& a, const PointD& b);
+
+}  // namespace pct

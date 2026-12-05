@@ -1,0 +1,11 @@
+ply
+format ascii 1.0
+comment 三个点，与 Day 1 硬编码的数据完全一致，用于回归
+element vertex 3
+property float x
+property float y
+property float z
+end_header
+1 2 3
+5 10 2
+-1 2 12

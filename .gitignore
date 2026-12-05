@@ -1,0 +1,40 @@
+# 构建产物（CMake 生成的一切）
+build/
+build-vs/
+out/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+ZERO_CHECK.dir/
+ALL_BUILD.dir/
+
+# 编译产物
+*.exe
+*.lib
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+
+# IDE
+.vs/
+.vscode/
+*.user
+
+# 系统
+.DS_Store
+Thumbs.db
+*.swp
+
+# 数据（bunny 在 ~/bunny，不进仓库）
+bunny/
+bunny.tar.gz
+
+# 本地备份不入库
+*.bak-*

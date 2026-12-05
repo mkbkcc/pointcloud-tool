@@ -1,0 +1,7 @@
+# 源码统一 LF 存储与检出：Windows(MSVC) 与 WSL(g++) 编译同一份文件，
+# 换行符一旦随平台漂移，diff 会整篇变红，评审时什么都看不见。
+* text=auto eol=lf
+
+# 点云样本不做换行转换：可能含二进制 PLY，按文本处理会损坏字节。
+*.ply -text
+*.png binary

@@ -1,0 +1,18 @@
+ply
+format ascii 1.0
+comment 三组点：格(0,0,0) 4个，格(1,0,0) 4个，格(-1,0,0) 2个
+element vertex 10
+property float x
+property float y
+property float z
+end_header
+0.1 0.1 0.1
+0.2 0.2 0.2
+0.3 0.3 0.3
+0.4 0.4 0.4
+1.1 0.1 0.1
+1.2 0.2 0.2
+1.6 0.6 0.6
+1.7 0.7 0.7
+-0.5 0.2 0.2
+-0.7 0.2 0.2
