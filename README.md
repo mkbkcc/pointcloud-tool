@@ -70,7 +70,7 @@ CI（`.github/workflows/ci.yml`）里两端都跑同一条命令。
 | `pcl_compare` | 与 PCL 官方实现逐项对撞（可选目标） |
 
 最近一次全量：**`ctest` 14/14（Linux）、13/13（Windows）全绿**，Release 下 0.7 秒跑完；`ply_check` 8/8、`register_check` 11/11、
-`icp_check` 6/6，加上 `align` 端到端与 `--synth` 硬指标。
+`icp_check` 10/10，加上 `align` 端到端与 `--synth` 硬指标。
 
 跨编译器核对：`icp_check --synth` 的 15 行在 **MSVC/Release 与 g++ 下逐位一致**。为此随机子集不用
 `std::shuffle`（其算法未写入标准，两个 STL 删掉的不是同一批点），改成按 index 整数散列排序取前 k，

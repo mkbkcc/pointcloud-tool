@@ -1143,20 +1143,24 @@ int main(int argc, char** argv) {
 	}
 	{
 		const IcpResult r = pct::icp(PointSet{}, dst, RigidTransform{});
-		const bool ok = (r.iterations == 0) && !r.converged && isIdentity(r.T);
+		// 提前返回的路径也要满足「没有对应点 ⇒ finalRmse 是 NaN」这个约定
+		const bool ok = (r.iterations == 0) && !r.converged && isIdentity(r.T) &&
+			(r.finalPairs == 0) && std::isnan(r.finalRmse);
 		++total;
 		if (ok) ++pass;
-		std::printf("%-24s %-8s iterations=0  identity=yes\n", "empty src",
-			ok ? "PASS" : "FAIL");
+		std::printf("%-24s %-8s iterations=0  finalPairs=0  finalRmse=nan? %s\n", "empty src",
+			ok ? "PASS" : "FAIL", std::isnan(r.finalRmse) ? "yes" : "no");
 	}
 	{
 		const PointSet two(cloud.begin(), cloud.begin() + 2);
 		const IcpResult r = pct::icp(two, dst, RigidTransform{});
-		const bool ok = (r.iterations == 0) && !r.converged && isIdentity(r.T);
+		const bool ok = (r.iterations == 0) && !r.converged && isIdentity(r.T) &&
+			(r.finalPairs == 0) && std::isnan(r.finalRmse);
 		++total;
 		if (ok) ++pass;
-		std::printf("%-24s %-8s iterations=0  identity=yes\n", "too few points (2)",
-			ok ? "PASS" : "FAIL");
+		std::printf("%-24s %-8s iterations=0  finalPairs=0  finalRmse=nan? %s\n",
+			"too few points (2)", ok ? "PASS" : "FAIL",
+			std::isnan(r.finalRmse) ? "yes" : "no");
 	}
 
 	// ---- finalRmse / finalPairs：按最终 T 重算的那个误差 ----
