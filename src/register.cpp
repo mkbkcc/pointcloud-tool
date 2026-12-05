@@ -132,12 +132,11 @@ namespace pct {
 		return out;
 	}
 
-	RigidTransform solveRigidTransform(const PointSet& src, const PointSet& dst) {
-		RigidTransform T;  // 默认单位变换
-
+	bool solveRigidTransform(const PointSet& src, const PointSet& dst, RigidTransform& out) {
 		if (src.size() != dst.size() || src.size() < 3) {
-			return T;
+			return false;
 		}
+		RigidTransform T;
 
 		PointD c_src = { 0.0, 0.0, 0.0 }, c_dst = { 0.0, 0.0, 0.0 };
 		std::size_t n = src.size();
@@ -181,7 +180,8 @@ namespace pct {
 		for (std::size_t i = 0; i < 3; i++) {
 			T.t[i] = c_dst[i] - (T.R[i][0] * c_src[0] + T.R[i][1] * c_src[1] + T.R[i][2] * c_src[2]);
 		}
-		return T;
+		out = T;
+		return true;
 	}
 
 	PointSet applyTransform(const PointSet& src, const RigidTransform& T) {

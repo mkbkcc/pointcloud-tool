@@ -6,8 +6,9 @@
 #include <cstddef>
 namespace pct {
 	Cloud voxelDownsample(const Cloud& in, float leafSize) {
-		if (leafSize <= 0.0f) {
-			throw std::invalid_argument("leafSize must be positive");
+		// 只判 <=0 会漏掉 NaN：NaN 的任何比较都是 false，会一路走到 floor(NaN)→int。
+		if (!std::isfinite(leafSize) || leafSize <= 0.0f) {
+			throw std::invalid_argument("leafSize must be finite and positive");
 		}
 		struct Acc {
 			double sx = 0.0;

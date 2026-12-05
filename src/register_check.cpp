@@ -117,7 +117,11 @@ bool checkSvd(const char* name, const double M[3][3]) {
 bool checkSolve(const char* name, const PointSet& src, const RigidTransform& truth,
                 double tol) {
 	const PointSet dst = pct::applyTransform(src, truth);
-	const RigidTransform got = pct::solveRigidTransform(src, dst);
+	RigidTransform got;
+	if (!pct::solveRigidTransform(src, dst, got)) {
+		std::printf("%-22s FAIL  solveRigidTransform 返回 false\n", name);
+		return false;
+	}
 
 	double rErr = 0.0;
 	for (int i = 0; i < 3; ++i) {
@@ -210,36 +214,47 @@ int main() {
 		for (int i = 0; i < 10; ++i) {
 			line.push_back(pt(i * 0.5, i * 0.5, i * 0.5));
 		}
-		const RigidTransform got = pct::solveRigidTransform(line, line);
-		bool finite = true;
+		RigidTransform got;
+		const bool solved = pct::solveRigidTransform(line, line, got);
+		bool finite = solved;
 		for (int i = 0; i < 3; ++i) {
 			for (int j = 0; j < 3; ++j) {
 				if (!std::isfinite(got.R[i][j])) finite = false;
 			}
 			if (!std::isfinite(got.t[i])) finite = false;
 		}
-		std::printf("%-22s %s  all entries finite=%s\n", "degenerate collinear",
-		            finite ? "PASS" : "FAIL", finite ? "yes" : "no");
+		// 共线只约束一个方向，旋转不唯一；但返回的必须是**合法刚体变换**：
+		// 正交且 det = +1，否则调用方拿到的是一个会缩放的点变换。
+		const double ortho = orthoError(got.R);
+		const double det = pct::det3(got.R);
+		const bool ok = solved && finite && (ortho < 1e-9) && (std::fabs(det - 1.0) < 1e-9);
+		std::printf("%-22s %s  solved=%s finite=%s  R^tR-I=%.1e  det=%+.6f\n",
+		            "degenerate collinear", ok ? "PASS" : "FAIL", solved ? "yes" : "no",
+		            finite ? "yes" : "no", ortho, det);
 		++total;
-		if (!finite) ++fails;
+		if (!ok) ++fails;
 	}
 	{
 		PointSet two;
 		two.push_back(pt(0.0, 0.0, 0.0));
 		two.push_back(pt(1.0, 0.0, 0.0));
-		const RigidTransform got = pct::solveRigidTransform(two, two);
-		bool identity = true;
-		for (int i = 0; i < 3; ++i) {
-			for (int j = 0; j < 3; ++j) {
-				const double want = (i == j) ? 1.0 : 0.0;
-				if (got.R[i][j] != want) identity = false;
-			}
-			if (got.t[i] != 0.0) identity = false;
-		}
-		std::printf("%-22s %s  identity=%s\n", "too few points (2)",
-		            identity ? "PASS" : "FAIL", identity ? "yes" : "no");
+		// 少于 3 点：解不出唯一旋转，必须明确报告失败，不能用单位变换顶替。
+		RigidTransform got;
+		const bool solved = pct::solveRigidTransform(two, two, got);
+		const bool identity = (got.R[0][0] == 1.0 && got.R[1][1] == 1.0 && got.R[2][2] == 1.0);
+		std::printf("%-22s %s  solved=%s（应为 no，且不写 out）\n", "too few points (2)",
+		            (!solved && identity) ? "PASS" : "FAIL", solved ? "yes" : "no");
 		++total;
-		if (!identity) ++fails;
+		if (solved || !identity) ++fails;
+	}
+	{
+		// rank 0 / rank 1：上一版这里会留下零列，构造出非正交的 U。
+		const double zero[3][3] = {{0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}};
+		if (!checkSvd("rank 0 (all zero)", zero)) ++fails;
+		++total;
+		const double rank1[3][3] = {{1.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}};
+		if (!checkSvd("rank 1 (single axis)", rank1)) ++fails;
+		++total;
 	}
 
 	std::printf("\n%d / %d passed\n", total - fails, total);

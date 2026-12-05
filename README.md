@@ -106,7 +106,7 @@ ctest --test-dir ~/build-pct --output-on-failure      # 13 个用例，一条命
 ~/build-pct/align ~/bunny/data/bun315.ply ~/bunny/data/bun000.ply \
   --trim-median 2 --trim-warmup 60 --iter 120
 # transform: 45.133deg  axis (-0.013 -1.000 +0.025)
-# rmse 0.00060   pairs 9514   iters 76/120   conv yes
+# rmse 0.00060  final 0.00441   pairs 9514   iters 76/120   conv yes
 ```
 
 命令行真跑一次配准，并把结果写回 PLY：
@@ -115,7 +115,7 @@ ctest --test-dir ~/build-pct --output-on-failure      # 13 个用例，一条命
 ~/build-pct/align ~/bunny/data/bun000.ply ~/bunny/data/bun045.ply -o aligned.ply
 # src 40256 -> 12936   dst 40097 -> 12368   leaf 0.0014
 # transform: 31.449deg  axis (-0.022 -0.998 -0.052)
-# rmse 0.00362   pairs 12936   iters 22/60   conv yes
+# rmse 0.00362  final 0.00362   pairs 12936   iters 22/60   conv yes
 # wrote 12936 points -> aligned.ply
 ```
 
@@ -159,11 +159,14 @@ trimmed ICP（`--trim` / `--trim-median`，`IcpOptions::trimRatio` / `trimMedian
 
   | 帧对 | 基准 | 标准 ICP | 两段式 trim | rmse |
   |---|---:|---:|---:|---:|
-  | 315→000 | 45.20° | 41.67°（欠 3.50） | **45.13°（欠 0.07）** | 0.00060 |
-  | 000→045 | 34.28° | 31.45°（欠 2.81） | **34.04°（欠 0.24）** | 0.00060 |
+  | 315→000 | 45.20° | 41.67°（欠 3.50） | **45.13°（欠 0.07）** | 0.00379 → 0.00441 |
+  | 000→045 | 34.28° | 31.45°（欠 2.81） | **34.04°（欠 0.24）** | 0.00362 → 0.00402 |
   | 045→090 | 55.90° | 32.81°（无效） | 43.29°（仍无效，轴偏 y 45°） | 0.00590 |
 
-  前两对误差降了一个数量级，rmse 从 0.0036 降到 0.0006；第三对仍然配不上（重叠仅 18%），
+  前两对角度误差降了一个数量级。注意 rmse 一栏是「全对应点上的 finalRmse」：
+  它**不降反升**（0.0036 → 0.0044），因为部分重叠时点到点目标本身就被拉偏了，
+  把角度修正反而让被删掉那一片的点找不到近邻。这正是为什么不能用 rmse 判断配准对不对。
+  第三对仍然配不上（重叠仅 18%），
   说明这个修复只对「有解但被错配拉偏」的数据有效。
 
 点到面（`--ptp`，`IcpOptions::pointToPlane`）：用 dst 法线做线性化，每轮解 6×6（平移 + 小 ω）。

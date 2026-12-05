@@ -278,7 +278,9 @@ namespace pct {
 			}
 
 			if (!stepOk) {
-				step = solveRigidTransform(pairSrc, pairDst);
+				if (!solveRigidTransform(pairSrc, pairDst, step)) {
+					break;   // 对应点集无效，这一轮不产生有效增量
+				}
 			}
 
 			// 4) 左乘累积：增量作用在当前结果上
@@ -305,6 +307,31 @@ namespace pct {
 					}
 				}
 			}
+		}
+
+		// 循环里的 rmse 对应的是「上一步之前」的对应点，不能直接当最终质量指标。
+		// 这里按最终 T 重新匹配一次，给出与返回的 T 同一状态的误差。
+		{
+			const PointSet cur = applyTransform(src, out.T);
+			const double md2 = opt.maxCorrespondenceDistance * opt.maxCorrespondenceDistance;
+			double sum = 0.0;
+			std::size_t cnt = 0;
+			for (const PointD& p : cur) {
+				const Point qf{ static_cast<float>(p[0]), static_cast<float>(p[1]),
+					static_cast<float>(p[2]) };
+				const std::vector<std::size_t> idx = tree.knn(qf, 1);
+				if (idx.empty()) {
+					continue;
+				}
+				const double d2 = squaredDist(p, dst[idx[0]]);
+				if (md2 > 0.0 && d2 > md2) {
+					continue;
+				}
+				sum += d2;
+				cnt++;
+			}
+			out.finalPairs = cnt;
+			out.finalRmse = (cnt > 0) ? std::sqrt(sum / static_cast<double>(cnt)) : 0.0;
 		}
 
 		return out;

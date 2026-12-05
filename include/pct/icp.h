@@ -27,6 +27,11 @@ struct IcpResult {
 	int iterations = 0;           // 实际迭代轮数
 	bool converged = false;       // true = 因 ΔRMSE 达标退出；false 也可能是撞上限
 	std::vector<double> history;  // 每轮 RMSE，用来验「单调不上升」
+
+	// 返回前按**最终 T** 重新匹配一次得到的误差：与 T 同一状态，
+	// 可以直接当作配准结果的质量指标（rmse/finalRmse 的定义不同，别混用）。
+	double finalRmse = 0.0;
+	std::size_t finalPairs = 0;
 };
 
 // 迭代最近点配准。要求 dst 至少 3 个点，否则返回 init 原样（converged = false）。

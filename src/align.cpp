@@ -154,15 +154,19 @@ int main(int argc, char** argv) {
 		}
 		std::printf("\n");
 		std::printf("t = %+.4f %+.4f %+.4f\n", r.T.t[0], r.T.t[1], r.T.t[2]);
-		std::printf("rmse %.5f   pairs %zu   iters %d/%d   conv %s\n",
-			r.rmse, r.pairs, r.iterations, opt.maxIterations,
+		std::printf("rmse %.5f  final %.5f   pairs %zu   iters %d/%d   conv %s\n",
+			r.rmse, r.finalRmse, r.pairs, r.iterations, opt.maxIterations,
 			r.converged ? "yes" : "no");
 
-		// 同一条点云配自己，正确结果只能是恒等；CTest 用它做端到端回归，
-		// 所以这里必须真的判，不能只把程序跑一遍就算过。
-		if (srcPath == dstPath && ang > 0.5) {
-			std::fprintf(stderr, "self-align 得到 %.3fdeg，应为 0\n", ang);
-			return 4;
+		// 同一条点云配自己，正确结果是恒等：角度和平移都要接近 0。
+		// 只看角度会漏掉「旋转为 0、平移不为 0」这种错误。
+		if (srcPath == dstPath) {
+			const double tn = std::sqrt(r.T.t[0] * r.T.t[0] + r.T.t[1] * r.T.t[1] +
+				r.T.t[2] * r.T.t[2]);
+			if (ang > 0.5 || tn > 1e-3) {
+				std::fprintf(stderr, "self-align 得到 %.3fdeg / |t|=%.2e，应为恒等\n", ang, tn);
+				return 4;
+			}
 		}
 
 		// 没收敛就不算成功：不写文件、返回非零，避免被自动化流程当成完成

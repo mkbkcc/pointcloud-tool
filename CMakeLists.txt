@@ -117,6 +117,13 @@ add_executable(ply_check
 target_link_libraries(ply_check PRIVATE pct_core)
 target_compile_options(ply_check PRIVATE ${PCT_WARN_FLAGS})
 
+# 第十个可执行文件：体素降采样（网格划分 / 合并质心 / 非法 leafSize）。
+add_executable(voxel_check
+    src/voxel_check.cpp
+)
+target_link_libraries(voxel_check PRIVATE pct_core)
+target_compile_options(voxel_check PRIVATE ${PCT_WARN_FLAGS})
+
 # 第七个可执行文件：和 PCL 官方实现逐项对撞。
 # 用 QUIET 而不是 REQUIRED：Windows 侧没装 PCL，这个 target 应该整个消失，
 # 而不是让整套 CMake 配置失败。WSL 侧装了 PCL 1.12，会自动启用。
@@ -144,6 +151,7 @@ endif()
     add_test(NAME eigen    COMMAND eigen_check)
     add_test(NAME ply      COMMAND ply_check)
     add_test(NAME register COMMAND register_check)
+    add_test(NAME voxel    COMMAND voxel_check)
     add_test(NAME icp      COMMAND icp_check)
 
     # 需要样本文件
