@@ -76,7 +76,10 @@ int main(int argc, char** argv) {
 		std::printf("after orient      : %zu / %zu still facing away\n", facingAway,
 		            normals.size());
 
-		const bool ok = (worstLenErr < 1e-4f) && (facingAway == 0);
+		// 判断要看方向：只验「单位长度 + 朝向」会让完全错误的法线也通过。
+		// 这里的输入是平面，真值法线就是 ±(0,0,1)，所以 |dot| 必须接近 1。
+		const bool ok = (worstLenErr < 1e-4f) && (facingAway == 0) && (worstTilt < 1e-3f);
+		std::printf("verdict           : %s\n", ok ? "PASS" : "FAIL");
 		return ok ? 0 : 1;
 	}
 	catch (const std::exception& e) {

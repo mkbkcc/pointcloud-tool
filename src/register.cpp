@@ -1,8 +1,10 @@
 #include <pct/register.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <limits>
 
 namespace pct {
 
@@ -86,10 +88,45 @@ namespace pct {
 				out.U[j][i] = (sval[k] > 0.0) ? W[j][k] / sval[k] : 0.0;
 			}
 		}
-		if (out.S[0] > 0.0 && out.S[2] < 1e-12 * out.S[0]) {
-			out.U[0][2] = out.U[1][0] * out.U[2][1] - out.U[2][0] * out.U[1][1];
-			out.U[1][2] = out.U[2][0] * out.U[0][1] - out.U[0][0] * out.U[2][1];
-			out.U[2][2] = out.U[0][0] * out.U[1][1] - out.U[1][0] * out.U[0][1];
+		// 奇异值接近 0 时 U 对应的列会是零向量，或由除以极小的奇异值放大的噪声。
+		// 按奇异值判定（而不是按列长度）才能把这两种情况都拦住：
+		// 只要 S[k] <= tiny，就把第 k 列补成与已有列正交的单位向量，
+		// 这样 R^T R = I、det(R) = 1 才有保证。
+		const double tiny = (out.S[0] > 0.0) ? 1e-12 * out.S[0] : 0.0;
+		if (out.S[0] <= tiny) {
+			for (int i = 0; i < 3; i++) {
+				for (int j = 0; j < 3; j++) {
+					out.U[i][j] = (i == j) ? 1.0 : 0.0;
+				}
+			}
+		}
+		else {
+			if (out.S[1] <= tiny) {
+				// 秩 1：挑一根与第 0 列最不平行的坐标轴，去掉它在第 0 列上的分量
+				int k = 0;
+				double bestAbs = std::fabs(out.U[0][0]);
+				if (std::fabs(out.U[1][0]) < bestAbs) {
+					bestAbs = std::fabs(out.U[1][0]);
+					k = 1;
+				}
+				if (std::fabs(out.U[2][0]) < bestAbs) {
+					k = 2;
+				}
+				double e[3] = { 0.0, 0.0, 0.0 };
+				e[k] = 1.0;
+				const double proj = e[0] * out.U[0][0] + e[1] * out.U[1][0] + e[2] * out.U[2][0];
+				double v[3] = { e[0] - proj * out.U[0][0], e[1] - proj * out.U[1][0],
+					e[2] - proj * out.U[2][0] };
+				const double len = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+				for (int i = 0; i < 3; i++) {
+					out.U[i][1] = (len > 0.0) ? v[i] / len : 0.0;
+				}
+			}
+			if (out.S[2] <= tiny) {
+				out.U[0][2] = out.U[1][0] * out.U[2][1] - out.U[2][0] * out.U[1][1];
+				out.U[1][2] = out.U[2][0] * out.U[0][1] - out.U[0][0] * out.U[2][1];
+				out.U[2][2] = out.U[0][0] * out.U[1][1] - out.U[1][0] * out.U[0][1];
+			}
 		}
 
 		return out;
@@ -163,7 +200,8 @@ namespace pct {
 	double rmseIndexed(const PointSet& src, const PointSet& dst, const RigidTransform& T) {
 		const std::size_t n = src.size();
 		if (n == 0 || n != dst.size()) {
-			return 0.0;
+			// 返回 NaN：空输入或数量不匹配时，"0 误差" 和 "没算" 必须是两回事
+			return std::numeric_limits<double>::quiet_NaN();
 		}
 		double sum = 0.0;
 		for (std::size_t i = 0; i < n; ++i) {

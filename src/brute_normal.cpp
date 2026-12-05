@@ -136,7 +136,9 @@ int main(int argc, char** argv) {
 
 			const float d1 = std::fabs(dot(bestDir, e.vec[0]));  // 两条路径的方向夹角余弦
 			const float d2 = std::fabs(e.vec[0].z);              // 与真实法线 (0,0,1) 的夹角余弦
-			const float err = std::fabs(bestVar - e.val[0]) / std::max(1e-12f, bestVar);
+			// 暴力路径的最小方差不会小于真值，超出量按最大特征值归一化。
+			// 除以 bestVar 在 λ0≈0（平面）时会爆炸，那个比值没有意义。
+			const float err = std::fabs(bestVar - e.val[0]) / std::max(1e-12f, e.val[2]);
 
 			sumDot += static_cast<double>(d1);
 			sumAxis += static_cast<double>(d2);
@@ -153,11 +155,16 @@ int main(int argc, char** argv) {
 		std::printf("points   = %zu  (k = %zu)\n", cloud.size(), k);
 		std::printf("brute vs jacobi   |dot| : min %.4f  mean %.4f\n", minDot, sumDot / n);
 		std::printf("jacobi vs (0,0,1) |dot| : min %.4f  mean %.4f\n", minAxis, sumAxis / n);
-		std::printf("lambda0 vs min variance : max rel err %.2e\n", maxRelErr);
+		std::printf("lambda0 vs min variance : max excess / lambda_max %.2e\n", maxRelErr);
 		std::printf("worst point = (%.2f, %.2f, %.2f)  |dot| = %.4f\n",
 		            static_cast<double>(worst.x), static_cast<double>(worst.y),
 		            static_cast<double>(worst.z), worstDot);
-		return 0;
+
+		// 两条路径必须给出同一个方向，且 Jacobi 的最小特征向量必须是真实法线。
+		// 阈值放宽到 0.99 是因为暴力路径只有 2000 个方向，最近的那根离真值仍有约 2.5°。
+		const bool ok = (minDot > 0.99f) && (minAxis > 0.99f) && (maxRelErr < 0.05f);
+		std::printf("verdict = %s\n", ok ? "PASS" : "FAIL");
+		return ok ? 0 : 1;
 	}
 	catch (const std::exception& e) {
 		std::fprintf(stderr, "error: %s\n", e.what());

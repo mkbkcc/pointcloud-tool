@@ -42,8 +42,9 @@ namespace {
 
 int main(int argc, char** argv) {
 	if (argc < 3) {
-		std::fprintf(stderr, "usage: align <src.ply> <dst.ply> [-o out.ply] "
-			"[--leaf V] [--iter N] [--trim R] [--clip V]\n");
+		std::fprintf(stderr, "usage: align <src.ply> <dst.ply> [-o out.ply] [--leaf V] "
+			"[--iter N] [--clip V] [--trim R] [--trim-median K] [--trim-warmup N] "
+			"[--ptp] [--allow-nonconverged]\n");
 		return 2;
 	}
 
@@ -55,6 +56,7 @@ int main(int argc, char** argv) {
 	double trimMedian = 0.0;
 	int trimWarmup = 0;
 	bool ptp = false;
+	bool allowNonConv = false;
 	double clip = 0.0;
 	int iters = 60;
 
@@ -80,6 +82,9 @@ int main(int argc, char** argv) {
 		}
 		else if (std::strcmp(k, "--ptp") == 0) {
 			ptp = true;
+		}
+		else if (std::strcmp(k, "--allow-nonconverged") == 0) {
+			allowNonConv = true;
 		}
 		else if (i + 1 < argc && std::strcmp(k, "--clip") == 0) {
 			clip = std::atof(argv[++i]);
@@ -152,6 +157,20 @@ int main(int argc, char** argv) {
 		std::printf("rmse %.5f   pairs %zu   iters %d/%d   conv %s\n",
 			r.rmse, r.pairs, r.iterations, opt.maxIterations,
 			r.converged ? "yes" : "no");
+
+		// 同一条点云配自己，正确结果只能是恒等；CTest 用它做端到端回归，
+		// 所以这里必须真的判，不能只把程序跑一遍就算过。
+		if (srcPath == dstPath && ang > 0.5) {
+			std::fprintf(stderr, "self-align 得到 %.3fdeg，应为 0\n", ang);
+			return 4;
+		}
+
+		// 没收敛就不算成功：不写文件、返回非零，避免被自动化流程当成完成
+		if (!r.converged && !allowNonConv) {
+			std::fprintf(stderr, "not converged (%d/%d)；确需保底结果请加 --allow-nonconverged\n",
+				r.iterations, opt.maxIterations);
+			return 3;
+		}
 
 		if (!outPath.empty()) {
 			const pct::PointSet moved = pct::applyTransform(pa, r.T);

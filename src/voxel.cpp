@@ -17,9 +17,21 @@ namespace pct {
 		};
 		std::map<std::tuple<int, int, int>, Acc>grid;
 		for (const Point& p : in.points()) {
-			const int ix = static_cast<int>(std::floor(p.x / leafSize));
-			const int iy = static_cast<int>(std::floor(p.y / leafSize));
-			const int iz = static_cast<int>(std::floor(p.z / leafSize));
+			// 非有限值直接跳过：floor(NaN) 转 int 是未定义行为，
+			// 坐标超出 int 范围时 floor 也会溢出，两种情况都会静默产出错格的索引。
+			if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) {
+				continue;
+			}
+			const double qx = static_cast<double>(p.x) / leafSize;
+			const double qy = static_cast<double>(p.y) / leafSize;
+			const double qz = static_cast<double>(p.z) / leafSize;
+			const double lim = 2147483647.0;
+			if (std::fabs(qx) > lim || std::fabs(qy) > lim || std::fabs(qz) > lim) {
+				continue;
+			}
+			const int ix = static_cast<int>(std::floor(qx));
+			const int iy = static_cast<int>(std::floor(qy));
+			const int iz = static_cast<int>(std::floor(qz));
 			Acc& a = grid[std::make_tuple(ix, iy, iz)];
 			a.sx += p.x;
 			a.sy += p.y;

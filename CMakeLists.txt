@@ -60,6 +60,11 @@ add_executable(align
 target_link_libraries(align PRIVATE pct_core)
 target_compile_options(align PRIVATE ${PCT_WARN_FLAGS})
 
+# 验收程序放在 BUILD_TESTING 开关里：-DBUILD_TESTING=OFF 时连这些可执行文件都不构建，
+# 只留 pct 和 align 两个工具。
+include(CTest)
+if (BUILD_TESTING)
+
 # 第二个可执行文件：KNN 的对照测试（暴力法 vs kd 树）。
 # 它能成立的前提是 pct_core 里没有 main —— 两个 exe 各自带一个入口。
 add_executable(knn_check
@@ -129,15 +134,10 @@ else()
     message(STATUS "PCL not found -> target pcl_compare skipped")
 endif()
 
-# ==================== 验收：全部挂到 CTest ====================
-# 目的：让「跑一遍验收」变成一条命令 `ctest --output-on-failure`，
-# 而不是让人记住 8 个可执行文件名和它们的参数。
-# 这一步对 CI 也是必需的 —— Actions 里只有 ctest 是通用入口。
-#
-# 注意用例传的是**绝对路径**：ctest 的默认工作目录是 build 目录（或子目录），
-# 用相对路径找 samples/ 会随调用方式而变，那种失败最难查。
-include(CTest)
-if (BUILD_TESTING)
+# ==================== 验收：挂到 CTest ====================
+# 让「跑一遍验收」变成一条命令 `ctest --output-on-failure`。
+# 用例传绝对路径：ctest 的工作目录是 build 目录，用相对路径找 samples/ 会失败。
+
     set(PCT_SAMPLES ${CMAKE_CURRENT_SOURCE_DIR}/samples)
 
     # 无参数：自造数据，不依赖任何文件

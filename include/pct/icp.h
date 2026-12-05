@@ -22,8 +22,8 @@ struct IcpOptions {
 
 struct IcpResult {
 	RigidTransform T;             // src -> dst 的总变换，已包含初值
-	double rmse = 0.0;            // 最后一轮的对应距离均方根
-	std::size_t pairs = 0;        // 最后一轮真正参与 Kabsch 的对应点数（trim 之后）
+	double rmse = 0.0;            // 最后一轮的对应距离均方根（在更新 T 之前的那批对应点上算）
+	std::size_t pairs = 0;        // 最后一轮参与解算的对应点数（trim 之后，同样对应更新前的 T）
 	int iterations = 0;           // 实际迭代轮数
 	bool converged = false;       // true = 因 ΔRMSE 达标退出；false 也可能是撞上限
 	std::vector<double> history;  // 每轮 RMSE，用来验「单调不上升」

@@ -284,7 +284,8 @@ namespace pct {
 			// 4) 左乘累积：增量作用在当前结果上
 			out.T = compose(step, out.T);
 			out.pairs = pairSrc.size();
-			// 5) 本轮 rmse，只在保留下来的对上算
+			// 5) 本轮 rmse：这批对应点是在本步之前匹配的，
+			//    所以它描述的是「上一步的 T 下的代价」，也是收敛判据用的量
 			double sum2 = 0.0;
 			for (std::size_t k = 0; k < pairSrc.size(); k++) {
 				sum2 += squaredDist(pairSrc[k], pairDst[k]);
