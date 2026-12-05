@@ -6,17 +6,17 @@ C++17 手写点云基础库：PLY 读写 → 体素降采样 → kd 树 KNN → 
 **不依赖 PCL**；装了 PCL 时只多编一个 `pcl_compare`，作为对撞用的外部基准。
 
 每个模块都有独立的验收程序，用「构造已知真值 → 反解」的方式验收。
-全部挂在 CTest 上：`ctest` 一条命令跑完 13 个用例（Windows 上没装 PCL 时为 12 个）。
+全部挂在 CTest 上：`ctest` 一条命令跑完 14 个用例（Windows 上没装 PCL 时为 13 个）。
 
 ## 目录结构
 
 ```
 include/pct/     cloud.h  ply_reader.h  ply_writer.h  voxel.h  kdtree.h
                  eigen.h  normal.h  register.h  icp.h
-src/             各模块实现 + 8 个验收/对照程序（*_check.cpp、brute_normal、pcl_compare）
+src/             各模块实现 + 9 个验收/对照程序（*_check.cpp、brute_normal、pcl_compare）
                  以及两个命令行：main.cpp（体检点数/法线/kd 树）、align.cpp（配准 + 写回 PLY）
 samples/         5 个测试用 PLY（plane / tri / wave / random2000 / voxel8）
-CMakeLists.txt   pct_core 静态库 + 2 个 CLI + 8 个验收程序（PCL 可选时 +1）+ CTest 注册
+CMakeLists.txt   pct_core 静态库 + 2 个 CLI + 9 个验收程序（PCL 可选时 +1）+ CTest 注册
 run.sh           构建 + 运行，避免「改了没编、跑的是旧二进制」
 .github/         CI：Ubuntu 与 Windows 双平台编译并跑 ctest
 ```
@@ -49,7 +49,7 @@ register ───────────────────────�
 ```bash
 cmake -S . -B ~/build-pct
 cmake --build ~/build-pct -j4
-ctest --test-dir ~/build-pct --output-on-failure    # 13 个用例（Windows 12）
+ctest --test-dir ~/build-pct --output-on-failure    # 14 个用例（Windows 13）
 ```
 
 Windows 侧用 VS 生成器时，`ctest` 要指明配置：`ctest --test-dir build-vs -C Release`。
@@ -69,7 +69,7 @@ CI（`.github/workflows/ci.yml`）里两端都跑同一条命令。
 | `align` | 端到端：两条点云真跑一次配准，可选把结果写成 PLY（CTest 里用「自己配自己」验恒等） |
 | `pcl_compare` | 与 PCL 官方实现逐项对撞（可选目标） |
 
-最近一次全量：**`ctest` 13/13（Linux）、12/12（Windows）全绿**，Release 下 0.7 秒跑完；`ply_check` 8/8、`register_check` 9/9、
+最近一次全量：**`ctest` 14/14（Linux）、13/13（Windows）全绿**，Release 下 0.7 秒跑完；`ply_check` 8/8、`register_check` 11/11、
 `icp_check` 6/6，加上 `align` 端到端与 `--synth` 硬指标。
 
 跨编译器核对：`icp_check --synth` 的 15 行在 **MSVC/Release 与 g++ 下逐位一致**。为此随机子集不用
@@ -79,7 +79,7 @@ CI（`.github/workflows/ci.yml`）里两端都跑同一条命令。
 ## 一键复现
 
 ```bash
-ctest --test-dir ~/build-pct --output-on-failure      # 13 个用例，一条命令
+ctest --test-dir ~/build-pct --output-on-failure      # 14 个用例，一条命令
 ~/build-pct/icp_check --table                          # 8 档初值 × 3 档重叠 = 24 格边界表
 ```
 
@@ -106,7 +106,8 @@ ctest --test-dir ~/build-pct --output-on-failure      # 13 个用例，一条命
 ~/build-pct/align ~/bunny/data/bun315.ply ~/bunny/data/bun000.ply \
   --trim-median 2 --trim-warmup 60 --iter 120
 # transform: 45.133deg  axis (-0.013 -1.000 +0.025)
-# rmse 0.00060  final 0.00441   pairs 9514   iters 76/120   conv yes
+# iter  rmse 0.00060  pairs 9514   iters 76/120   conv yes
+# final rmse 0.00441  pairs 12399
 ```
 
 命令行真跑一次配准，并把结果写回 PLY：
@@ -115,7 +116,8 @@ ctest --test-dir ~/build-pct --output-on-failure      # 13 个用例，一条命
 ~/build-pct/align ~/bunny/data/bun000.ply ~/bunny/data/bun045.ply -o aligned.ply
 # src 40256 -> 12936   dst 40097 -> 12368   leaf 0.0014
 # transform: 31.449deg  axis (-0.022 -0.998 -0.052)
-# rmse 0.00362  final 0.00362   pairs 12936   iters 22/60   conv yes
+# iter  rmse 0.00362  pairs 12936   iters 22/60   conv yes
+# final rmse 0.00362  pairs 12936
 # wrote 12936 points -> aligned.ply
 ```
 

@@ -154,9 +154,12 @@ int main(int argc, char** argv) {
 		}
 		std::printf("\n");
 		std::printf("t = %+.4f %+.4f %+.4f\n", r.T.t[0], r.T.t[1], r.T.t[2]);
-		std::printf("rmse %.5f  final %.5f   pairs %zu   iters %d/%d   conv %s\n",
-			r.rmse, r.finalRmse, r.pairs, r.iterations, opt.maxIterations,
+		// 两组数分开打：iter_* 是收敛历史（可能只算 trim 子集），
+		// final_* 是最终 T 下重新匹配的全对应点，两者的 pairs 不是一回事。
+		std::printf("iter  rmse %.5f  pairs %zu   iters %d/%d   conv %s\n",
+			r.rmse, r.pairs, r.iterations, opt.maxIterations,
 			r.converged ? "yes" : "no");
+		std::printf("final rmse %.5f  pairs %zu\n", r.finalRmse, r.finalPairs);
 
 		// 同一条点云配自己，正确结果是恒等：角度和平移都要接近 0。
 		// 只看角度会漏掉「旋转为 0、平移不为 0」这种错误。

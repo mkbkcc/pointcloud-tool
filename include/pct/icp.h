@@ -28,8 +28,9 @@ struct IcpResult {
 	bool converged = false;       // true = 因 ΔRMSE 达标退出；false 也可能是撞上限
 	std::vector<double> history;  // 每轮 RMSE，用来验「单调不上升」
 
-	// 返回前按**最终 T** 重新匹配一次得到的误差：与 T 同一状态，
-	// 可以直接当作配准结果的质量指标（rmse/finalRmse 的定义不同，别混用）。
+	// 返回前按**最终 T** 重新匹配一次得到的对应误差，与返回的 T 同一状态。
+	// 这是「最终对应误差」，不是「配准正确」的证明：部分重叠时目标被拉偏，
+	// 角度正确反而可能让这个数变大（见 README）。finalPairs == 0 时 finalRmse 是 NaN。
 	double finalRmse = 0.0;
 	std::size_t finalPairs = 0;
 };

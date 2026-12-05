@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <algorithm>
+#include <limits>
 #include <vector>
 
 namespace pct {
@@ -331,7 +332,9 @@ namespace pct {
 				cnt++;
 			}
 			out.finalPairs = cnt;
-			out.finalRmse = (cnt > 0) ? std::sqrt(sum / static_cast<double>(cnt)) : 0.0;
+			// 一对有效对应都没有时返回 NaN：0.0 会被读成「零误差」
+			out.finalRmse = (cnt > 0) ? std::sqrt(sum / static_cast<double>(cnt))
+				: std::numeric_limits<double>::quiet_NaN();
 		}
 
 		return out;

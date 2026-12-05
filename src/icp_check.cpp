@@ -1159,6 +1159,86 @@ int main(int argc, char** argv) {
 			ok ? "PASS" : "FAIL");
 	}
 
+	// ---- finalRmse / finalPairs：按最终 T 重算的那个误差 ----
+	{
+		const IcpResult r = pct::icp(cloud, cloud, RigidTransform{});
+		// 数值上经过一次 Kabsch 会有 1e-16 量级的舍入，不能要求严格等于 0
+		const bool ok = (r.finalPairs == cloud.size()) && (r.finalRmse < 1e-12);
+		++total;
+		if (ok) ++pass;
+		std::printf("%-24s %-8s finalPairs=%zu/%zu  finalRmse=%.1e\n",
+			"final: identical", ok ? "PASS" : "FAIL", r.finalPairs, cloud.size(),
+			r.finalRmse);
+	}
+	{
+		// 与独立计算比对：用最终 T 变换 src，再逐个查 dst 树
+		IcpOptions o;
+		o.maxIterations = 30;
+		const IcpResult r = pct::icp(cloud, dst, RigidTransform{}, o);
+		const PointSet moved = pct::applyTransform(cloud, r.T);
+		Cloud target;
+		target.reserve(dst.size());
+		for (const PointD& q : dst) {
+			target.push(Point{ static_cast<float>(q[0]), static_cast<float>(q[1]),
+				static_cast<float>(q[2]) });
+		}
+		const KdTree tree(target);
+		double sum = 0.0;
+		std::size_t cnt = 0;
+		for (const PointD& p : moved) {
+			const Point qf{ static_cast<float>(p[0]), static_cast<float>(p[1]),
+				static_cast<float>(p[2]) };
+			const std::vector<std::size_t> idx = tree.knn(qf, 1);
+			if (idx.empty()) continue;
+			sum += pct::squaredDist(p, dst[idx[0]]);
+			cnt++;
+		}
+		const double ref = (cnt > 0) ? std::sqrt(sum / static_cast<double>(cnt)) : -1.0;
+		const bool ok = (cnt == r.finalPairs) && (std::fabs(ref - r.finalRmse) < 1e-12);
+		++total;
+		if (ok) ++pass;
+		std::printf("%-24s %-8s ref=%.6f  finalRmse=%.6f  pairs %zu/%zu\n",
+			"final: matches recompute", ok ? "PASS" : "FAIL", ref, r.finalRmse, cnt,
+			r.finalPairs);
+	}
+	{
+		// trim 开着时 iter 的 pairs 是子集、final 的 pairs 是全量 —— 必须能看出差别。
+		// 用一份距离全为 0 的网格：按固定比例 0.5 截断，最终仍是全部 100 对。
+		PointSet grid;
+		for (int i = 0; i < 10; ++i) {
+			for (int j = 0; j < 10; ++j) {
+				PointD p{ 0.0, 0.0, 0.0 };
+				p[0] = i * 0.1;
+				p[1] = j * 0.1;
+				grid.push_back(p);
+			}
+		}
+		IcpOptions o;
+		o.maxIterations = 10;
+		o.trimRatio = 0.5;
+		const IcpResult r = pct::icp(grid, grid, RigidTransform{}, o);
+		const bool ok = (r.pairs > 0) && (r.pairs < grid.size()) &&
+			(r.finalPairs == grid.size());
+		++total;
+		if (ok) ++pass;
+		std::printf("%-24s %-8s iter_pairs=%zu  final_pairs=%zu / %zu\n",
+			"final: trim subset", ok ? "PASS" : "FAIL", r.pairs, r.finalPairs,
+			grid.size());
+	}
+	{
+		// 阈值把所有对应点都滤掉：finalPairs=0 且 finalRmse 必须是 NaN，不能是 0
+		IcpOptions o;
+		o.maxCorrespondenceDistance = 1e-9;
+		o.maxIterations = 5;
+		const IcpResult r = pct::icp(cloud, dst, RigidTransform{}, o);
+		const bool ok = (r.finalPairs == 0) && std::isnan(r.finalRmse);
+		++total;
+		if (ok) ++pass;
+		std::printf("%-24s %-8s finalPairs=%zu  finalRmse=nan? %s\n",
+			"final: all clipped", ok ? "PASS" : "FAIL", r.finalPairs,
+			std::isnan(r.finalRmse) ? "yes" : "no");
+	}
+
 	std::printf("\n%d / %d passed\n", pass, total);
 	return (pass == total) ? 0 : 1;
 }
