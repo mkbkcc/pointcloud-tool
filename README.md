@@ -6,7 +6,7 @@ C++17 手写点云基础库：PLY 读写 → 体素降采样 → kd 树 KNN → 
 **不依赖 PCL**；装了 PCL 时只多编一个 `pcl_compare`，作为对撞用的外部基准。
 
 每个模块都有独立的验收程序，用「构造已知真值 → 反解」的方式验收。
-全部挂在 CTest 上：`ctest` 一条命令跑完 10 个用例。
+全部挂在 CTest 上：`ctest` 一条命令跑完 13 个用例（Windows 上没装 PCL 时为 12 个）。
 
 ## 目录结构
 
@@ -49,7 +49,7 @@ register ───────────────────────�
 ```bash
 cmake -S . -B ~/build-pct
 cmake --build ~/build-pct -j4
-ctest --test-dir ~/build-pct --output-on-failure    # 10 个用例
+ctest --test-dir ~/build-pct --output-on-failure    # 13 个用例（Windows 12）
 ```
 
 Windows 侧用 VS 生成器时，`ctest` 要指明配置：`ctest --test-dir build-vs -C Release`。
@@ -69,7 +69,7 @@ CI（`.github/workflows/ci.yml`）里两端都跑同一条命令。
 | `align` | 端到端：两条点云真跑一次配准，可选把结果写成 PLY（CTest 里用「自己配自己」验恒等） |
 | `pcl_compare` | 与 PCL 官方实现逐项对撞（可选目标） |
 
-最近一次全量：**`ctest` 10/10 全绿**，Release 下 0.7 秒跑完；`ply_check` 8/8、`register_check` 9/9、
+最近一次全量：**`ctest` 13/13（Linux）、12/12（Windows）全绿**，Release 下 0.7 秒跑完；`ply_check` 8/8、`register_check` 9/9、
 `icp_check` 6/6，加上 `align` 端到端与 `--synth` 硬指标。
 
 跨编译器核对：`icp_check --synth` 的 15 行在 **MSVC/Release 与 g++ 下逐位一致**。为此随机子集不用
@@ -79,7 +79,7 @@ CI（`.github/workflows/ci.yml`）里两端都跑同一条命令。
 ## 一键复现
 
 ```bash
-ctest --test-dir ~/build-pct --output-on-failure      # 10 个用例，一条命令
+ctest --test-dir ~/build-pct --output-on-failure      # 13 个用例，一条命令
 ~/build-pct/icp_check --table                          # 8 档初值 × 3 档重叠 = 24 格边界表
 ```
 
